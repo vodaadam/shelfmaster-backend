@@ -1,0 +1,10 @@
+spring:
+  application:
+    name: shelfmaster
+  datasource:
+    url: jdbc:mysql://localhost:3306/store?createDatabaseIfNotExist=true
+    username: root
+    password: NovaHeslo123!
+  jpa:
+    show-sql: true
+
