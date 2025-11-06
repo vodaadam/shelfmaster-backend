@@ -8,9 +8,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
+import java.util.*;
 
 @Getter
 @Setter
@@ -29,7 +27,7 @@ public class ProductDto {
     private String description;
 
     @NotNull(message = "The category ids cannot be null")
-    private Set<UUID> categoryIds = new HashSet<>();
+    private List<UUID> categoryIds = new ArrayList<>();
 
     @NotNull(message = "The stock id cannot be null")
     private UUID stockId;

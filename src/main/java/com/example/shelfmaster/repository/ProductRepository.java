@@ -1,7 +1,9 @@
 package com.example.shelfmaster.repository;
 
 import com.example.shelfmaster.models.Product;
-import org.springframework.data.repository.CrudRepository;
+import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface ProductRepository extends CrudRepository<Product, Long> {
+import java.util.UUID;
+
+public interface ProductRepository extends JpaRepository<Product, UUID> {
 }

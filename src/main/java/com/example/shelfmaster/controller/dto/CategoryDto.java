@@ -11,8 +11,8 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.HashSet;
-import java.util.Set;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -26,5 +26,5 @@ public class CategoryDto {
     @Schema(description = "The name of the category")
     @NotBlank(message = "The name of the category cannot be blank")
     private String name;
-    private Set<UUID> productIds = new HashSet<>();
+    private List<UUID> productIds = new ArrayList<>();
 }
