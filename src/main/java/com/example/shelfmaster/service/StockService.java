@@ -1,4 +1,7 @@
 package com.example.shelfmaster.service;
 
-public class StockService {
+import org.springframework.stereotype.Service;
+
+@Service
+public class StockService implements CrudSer {
 }
