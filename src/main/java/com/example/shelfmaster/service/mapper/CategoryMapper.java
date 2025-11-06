@@ -3,19 +3,24 @@ package com.example.shelfmaster.service.mapper;
 import com.example.shelfmaster.controller.dto.CategoryDto;
 import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.models.Product;
-import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.repository.ProductRepository;
 import jakarta.annotation.PostConstruct;
 import org.modelmapper.ModelMapper;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+@Component
 public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
-    private ModelMapper modelMapper = new ModelMapper();
-    private ProductRepository productRepository;
-    private CategoryRepository categoryRepository;
+    private final ModelMapper modelMapper;
+    private final ProductRepository productRepository;
+
+    public CategoryMapper(ModelMapper modelMapper, ProductRepository productRepository) {
+        this.modelMapper = modelMapper;
+        this.productRepository = productRepository;
+    }
 
     @PostConstruct
     public void setupMapper() {
@@ -76,7 +81,4 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
                         : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
         category.setProducts(products);
     }
-
-
-
 }

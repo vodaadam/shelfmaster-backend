@@ -1,5 +1,7 @@
 package com.example.shelfmaster.config;
 
+import org.modelmapper.ModelMapper;
+import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
@@ -51,4 +53,11 @@ public class Config {
 //            return new UserService(new InMemoryUserRepository(), email());
 //        return new UserService(new InMemoryUserRepository(), sms());
 //    }
+    @Bean
+    public ModelMapper modelMapper() {
+        ModelMapper modelMapper = new ModelMapper();
+        modelMapper.getConfiguration()
+                .setSkipNullEnabled(true);
+        return modelMapper;
+    }
 }
