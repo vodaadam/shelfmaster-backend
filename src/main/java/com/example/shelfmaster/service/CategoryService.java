@@ -4,9 +4,11 @@ import com.example.shelfmaster.controller.dto.CategoryDto;
 import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.service.mapper.CategoryMapper;
+import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -21,7 +23,7 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
 
     @Override
     @Transactional
-    CategoryDto create(CategoryDto categoryDto) {
+    public CategoryDto create(CategoryDto categoryDto) {
         if (categoryDto == null) {
             throw new IllegalArgumentException(
                     "CategoryDto cannot be null."
@@ -57,11 +59,54 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         }
     }
 
-    EntityDto getById(ID id);
+    @Override
+    public CategoryDto getById(UUID id) {
+        Category category = categoryRepository.findById(id).orElseThrow(() -> new
+                EntityNotFoundException(
+                "Category with id " + id + " not found"
+        ));
+        return categoryMapper.convertToDto(category);
+    }
 
-    List<EntityDto> getAll();
+    @Override
+    @Transactional
+    public List<CategoryDto> getAll() {
+        List<Category> contexts = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
+        return categoryMapper.convertManyToDto(categoryRepository.findAll());
+    }
 
-    EntityDto updateById(ID id, EntityDto entity);
+    @Override
+    @Transactional
+    public CategoryDto updateById(UUID id, CategoryDto categoryDto) {
+        log.info("Updating category with ID '{}'", id);
+        if (categoryDto == null) {
+            throw new IllegalArgumentException(
+                    "CategoryDto cannot be null."
+            );
+        }
+        validateCategoryDto(categoryDto);
+        Category category = categoryRepository.findById(id).orElseThrow(() -> new
+                EntityNotFoundException(
+                "Category with id " + id + " not found"
+        ));
+        if (categoryRepository.existsByName(categoryDto.getName()) && !category.getName().equals(categoryDto.getName())) {
+            throw new IllegalArgumentException(
+                    "Context with name '" + category.getName() + "' already exists"
+            );
+        }
+        categoryMapper.updateEntityFromDto(categoryDto, category);
+        return categoryMapper.convertToDto(categoryRepository.save(category));
 
-    void deleteById(ID id);
+    }
+
+    @Override
+    @Transactional
+    public void deleteById(UUID id) {
+        log.info("Deleting category with ID '{}'", id);
+        Category category = categoryRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Category not found with id: " + id
+                ));
+        categoryRepository.delete(category);
+    }
 }
