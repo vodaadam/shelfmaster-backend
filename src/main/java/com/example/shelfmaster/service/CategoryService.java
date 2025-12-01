@@ -5,7 +5,7 @@ import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.service.mapper.CategoryMapper;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
@@ -29,23 +29,18 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
                     "CategoryDto cannot be null."
             );
         }
-        log.info("Creating constraint with name '{}'", categoryDto.getName());
-        if (categoryRepository.existsByName(categoryDto.getName()))
-            throw new IllegalArgumentException(
-                    "Constraint with name " + categoryDto.getName() + " already exists"
-            );
         validateCategoryDto(categoryDto);
+        log.info("Creating category with name '{}'", categoryDto.getName());
+        if (categoryRepository.existsByName(categoryDto.getName())) {
+            throw new IllegalArgumentException(
+                    "Category with name " + categoryDto.getName() + " already exists"
+            );
+        }
         Category category = categoryMapper.convertToEntity(categoryDto);
         return categoryMapper.convertToDto(categoryRepository.save(category));
     }
 
     private void validateCategoryDto(CategoryDto categoryDto) {
-        if (categoryDto.getName() == null) {
-            throw new IllegalArgumentException(
-                    "Category name cannot be null"
-            );
-        }
-
         if (categoryDto.getName().isBlank()) {
             throw new IllegalArgumentException(
                     "Category name cannot be blank"
@@ -71,8 +66,8 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
     @Override
     @Transactional
     public List<CategoryDto> getAll() {
-        List<Category> contexts = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
-        return categoryMapper.convertManyToDto(categoryRepository.findAll());
+        List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
+        return categoryMapper.convertManyToDto(categories);
     }
 
     @Override
@@ -91,7 +86,7 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         ));
         if (categoryRepository.existsByName(categoryDto.getName()) && !category.getName().equals(categoryDto.getName())) {
             throw new IllegalArgumentException(
-                    "Context with name '" + category.getName() + "' already exists"
+                    "Product with name '" + category.getName() + "' already exists"
             );
         }
         categoryMapper.updateEntityFromDto(categoryDto, category);
