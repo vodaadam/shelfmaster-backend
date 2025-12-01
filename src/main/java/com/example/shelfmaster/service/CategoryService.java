@@ -64,7 +64,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
     }
 
     @Override
-    @Transactional
     public List<CategoryDto> getAll() {
         List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
         return categoryMapper.convertManyToDto(categories);

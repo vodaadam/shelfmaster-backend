@@ -45,7 +45,6 @@ public class StockService implements CrudService<StockDto, UUID> {
     }
 
     @Override
-    @Transactional
     public List<StockDto> getAll() {
         List<Stock> stocks = stockRepository.findAll(Sort.by(Sort.Direction.ASC, "warehouseSector"));
         return stockMapper.convertManyToDto(stocks);

@@ -2,6 +2,7 @@ package com.example.shelfmaster.service;
 
 import com.example.shelfmaster.controller.dto.ProductDto;
 import com.example.shelfmaster.models.Product;
+import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.repository.ProductRepository;
 import com.example.shelfmaster.service.mapper.ProductMapper;
 import jakarta.persistence.EntityNotFoundException;
@@ -20,6 +21,7 @@ import java.util.UUID;
 public class ProductService implements CrudService<ProductDto, UUID> {
 
     private final ProductRepository productRepository;
+    private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
 
     @Override
@@ -62,7 +64,6 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     }
 
     @Override
-    @Transactional
     public ProductDto getById(UUID id) {
         Product product = productRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
@@ -72,7 +73,6 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     }
 
     @Override
-    @Transactional
     public List<ProductDto> getAll() {
         List<Product> products = productRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
         return productMapper.convertManyToDto(products);
@@ -110,5 +110,14 @@ public class ProductService implements CrudService<ProductDto, UUID> {
                         "Product not found with id: " + id
                 ));
         productRepository.delete(product);
+    }
+
+    public List<ProductDto> findByCategoryId(UUID categoryId) {
+        log.info("Finding products for category ID '{}'", categoryId);
+        if (!categoryRepository.existsById(categoryId)) {
+            throw new EntityNotFoundException("Category not found with id: " + categoryId);
+        }
+        List<Product> products = productRepository.findByCategories_Id(categoryId);
+        return productMapper.convertManyToDto(products);
     }
 }
