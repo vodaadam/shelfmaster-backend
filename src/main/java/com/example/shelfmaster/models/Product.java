@@ -35,6 +35,7 @@ public class Product {
     )
     private List<Category> categories = new ArrayList<>();
 
-    @OneToOne(mappedBy = "product")
+    @OneToOne(cascade = CascadeType.ALL)
+    @JoinColumn(name = "stock_id", referencedColumnName = "id_stock")
     private Stock stock;
 }

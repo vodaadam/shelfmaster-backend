@@ -24,8 +24,4 @@ public class Stock {
     private String warehouseSector;
     @Column(name = "quantity")
     private int quantity;
-
-    @JoinColumn(name = "id_product")
-    @OneToOne(fetch = FetchType.LAZY)
-    private Product product;
 }

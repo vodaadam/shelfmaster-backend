@@ -24,6 +24,4 @@ public class StockDto {
     @Schema(description = "The quantity of the stock")
     @NotNull(message = "The quantity of the stock cannot be null")
     private int quantity;
-//    @NotNull(message = "The product id cannot be null")
-    private UUID productId;
 }

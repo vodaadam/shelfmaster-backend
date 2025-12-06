@@ -25,11 +25,6 @@ public class StockService implements CrudService<StockDto, UUID> {
     @Override
     @Transactional
     public StockDto create(StockDto stockDto) {
-        if (stockDto == null) {
-            throw new IllegalArgumentException(
-                    "StockDto cannot be null."
-            );
-        }
         log.info("Creating stock that is in warehouse sector '{}'", stockDto.getWarehouseSector());
         Stock stock = stockMapper.convertToEntity(stockDto);
         return stockMapper.convertToDto(stockRepository.save(stock));
@@ -54,11 +49,6 @@ public class StockService implements CrudService<StockDto, UUID> {
     @Transactional
     public StockDto updateById(UUID id, StockDto stockDto) {
         log.info("Updating stock with ID '{}'", id);
-        if (stockDto == null) {
-            throw new IllegalArgumentException(
-                    "Stock cannot be null."
-            );
-        }
         Stock stock = stockRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Stock with id " + id + " not found"
