@@ -67,4 +67,10 @@ public class StockService implements CrudService<StockDto, UUID> {
                 ));
         stockRepository.delete(stock);
     }
+
+    public List<StockDto> getUnused() {
+        log.info("Retrieving all unused stock records");
+        List<Stock> unusedStocks = stockRepository.findAllUnusedStocks();
+        return stockMapper.convertManyToDto(unusedStocks);
+    }
 }

@@ -38,6 +38,8 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
         log.info("Creating product with name '{}'", productDto.getName());
         validateProductDto(productDto);
+        validateCategoryIds(productDto.getCategoryIds());
+        validateStockIds(productDto.getStockIds());
         if (productRepository.existsByName(productDto.getName()))
             throw new IllegalArgumentException(
                     "Product with name " + productDto.getName() + " already exists"
@@ -65,17 +67,34 @@ public class ProductService implements CrudService<ProductDto, UUID> {
                 );
             }
         }
+    }
 
-        List<Category> categories = categoryRepository.findAllById(productDto.getCategoryIds());
+    private void validateCategoryIds(List<UUID> categoryIds) {
+        categoryIds.forEach(id -> {
+            if (!categoryRepository.existsById(id)) {
+                throw new EntityNotFoundException("Category not found with id: " + id);
+            }
+        });
+        List<Category> categories = categoryRepository.findAllById(categoryIds);
 
         if (categories.stream().map(Category::getName).distinct().count() != categories.size()) {
             throw new IllegalArgumentException("Product cannot be more times in one category.");
         }
+    }
 
-        List<UUID> stockIds = productDto.getStockIds();
+    private void validateStockIds(List<UUID> stockIds) {
+        stockIds.forEach(id -> {
+            if (!stockRepository.existsById(id)) {
+                throw new EntityNotFoundException("Stock not found with id: " + id);
+            }
+        });
 
         if (stockIds.stream().distinct().count() != stockIds.size()) {
             throw new IllegalArgumentException("Product cannot have the same stock more than once.");
+        }
+
+        if (stockIds.stream().anyMatch(stockRepository::isStockIdUsed)) {
+            throw new IllegalArgumentException("One or more stocks are already assigned to another product.");
         }
     }
 
@@ -163,6 +182,12 @@ public class ProductService implements CrudService<ProductDto, UUID> {
 
         if (productRepository.existsByIdAndStocks_Id(productId, stockId)) {
             throw new IllegalArgumentException("Product " + productId + " already contains stock " + stockId);
+        }
+
+        if (stockRepository.isStockIdUsed(stockId)) {
+            throw new IllegalArgumentException(
+                    "Stock with ID " + stockId + " is already assigned to another product"
+            );
         }
 
         Product product = productRepository.findById(productId)

@@ -70,13 +70,13 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                         .map(Category::getId)
                         .toList();
         productDto.setCategoryIds(categoryIds);
-        List<UUID> stocksIds =
-                (product.getCategories() == null)
+        List<UUID> stockIds =
+                (product.getStocks() == null)
                         ? new ArrayList<>()
-                        : product.getCategories().stream()
-                        .map(Category::getId)
+                        : product.getStocks().stream()
+                        .map(Stock::getId)
                         .toList();
-        productDto.setStockIds(stocksIds);
+        productDto.setStockIds(stockIds);
     }
 
     @Override

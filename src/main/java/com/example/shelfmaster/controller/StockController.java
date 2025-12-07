@@ -104,4 +104,16 @@ public class StockController {
     public void deleteById(@PathVariable("id") UUID id) {
         stockService.deleteById(id);
     }
+
+    /**
+     * Retrieves all stock records that are not assigned to any product.
+     *
+     * @return list of unused {@link StockDto}
+     */
+    @Operation(summary = "Retrieve unused stock records", description = "Returns a list of stocks not assigned to any product")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of unused stocks")
+    @GetMapping("/unused")
+    public List<StockDto> getUnused() {
+        return stockService.getUnused();
+    }
 }
