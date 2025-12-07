@@ -56,7 +56,7 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
     public CategoryDto convertToDto(Category category){
         CategoryDto categoryDto = modelMapper.map(category, CategoryDto.class);
         List<UUID> productIds =
-                (categoryDto.getProductIds() == null)
+                (category.getProducts() == null)
                         ? new ArrayList<>()
                         : category.getProducts().stream()
                         .map(Product::getId)
@@ -64,6 +64,7 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
         categoryDto.setProductIds(productIds);
         return categoryDto;
     }
+
 
     @Override
     public List<CategoryDto> convertManyToDto(List<Category> categories) {

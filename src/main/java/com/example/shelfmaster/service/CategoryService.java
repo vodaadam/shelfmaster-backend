@@ -103,4 +103,13 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
                 ));
         categoryRepository.delete(category);
     }
+
+    @Transactional
+    public List<CategoryDto> findCategoriesWithProductsHavingStockAtLeast(int minQuantity){
+        log.info("Finding categories with products having stock at least '{}'", minQuantity);
+        if(minQuantity < 0){
+            throw new IllegalArgumentException("Minimum quantity must be non-negative");
+        }
+        return categoryMapper.convertManyToDto(categoryRepository.findCategoriesWithProductsHavingStockAtLeast(minQuantity));
+    }
 }

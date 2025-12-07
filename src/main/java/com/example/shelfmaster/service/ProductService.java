@@ -94,7 +94,7 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         ));
         if (productRepository.existsByName(productDto.getName()) && !product.getName().equals(productDto.getName())) {
             throw new IllegalArgumentException(
-                    "Product with name '" + product.getName() + "' already exists"
+                    "Product with name '" + productDto.getName() + "' already exists"
             );
         }
         productMapper.updateEntityFromDto(productDto, product);

@@ -105,4 +105,25 @@ public class CategoryController {
     public void deleteById(@PathVariable("id") UUID id) {
         categoryService.deleteById(id);
     }
+    /**
+     * Retrieves all categories that have at least one product whose stock
+     * quantity is greater than or equal to the given minimum quantity.
+     *
+     * @param minQuantity minimum stock quantity (inclusive)
+     * @return list of {@link CategoryDto} matching the condition
+     */
+    @Operation(
+            summary = "Retrieve categories with products having stock at least given quantity",
+            description = "Returns categories that have at least one product whose stock quantity is "
+                    + "greater than or equal to the specified minimum quantity."
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of categories"),
+            @ApiResponse(responseCode = "400", description = "Invalid minimum quantity (must be non-negative)")
+    })
+    @GetMapping("/with-stock-min/{minQuantity}")
+    public List<CategoryDto> getCategoriesWithProductsHavingStockAtLeast(
+            @PathVariable("minQuantity") int minQuantity) {
+        return categoryService.findCategoriesWithProductsHavingStockAtLeast(minQuantity);
+    }
 }

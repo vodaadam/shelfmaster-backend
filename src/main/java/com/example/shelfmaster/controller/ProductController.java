@@ -120,9 +120,9 @@ public class ProductController {
             @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of products"),
             @ApiResponse(responseCode = "404", description = "No products found for the given ID")
     })
-    @GetMapping("/by-data-table/{data-table-id}")
+    @GetMapping("/by-category/{category-id}")
     public List<ProductDto> getProductsByCategoryId(
-            @PathVariable("data-table-id") UUID categoryId) {
+            @PathVariable("category-id") UUID categoryId) {
         return productService.findByCategoryId(categoryId);
     }
 }
