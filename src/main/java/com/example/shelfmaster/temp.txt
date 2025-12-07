@@ -15,18 +15,6 @@ public interface ProductRepository extends JpaRepository<Product, UUID> {
     List<Product> findByCategories_Id(UUID categoryId);
     boolean existsByIdAndCategories_Id(UUID productId, UUID categoryId);
     boolean existsByIdAndStocks_Id(UUID productId, UUID stockId);
-
-    /**
-     * Zjistí, zda je daný stock (podle jeho ID) už přiřazen
-     * k nějakému produktu.
-     */
-    @Query("""
-           SELECT CASE WHEN COUNT(p) > 0 THEN TRUE ELSE FALSE END
-           FROM Product p
-               JOIN p.stocks s
-           WHERE s.id = :stockId
-           """)
-    boolean isStockIdUsed(@Param("stockId") UUID stockId);
 }
 package com.example.shelfmaster.repository;
 
@@ -66,12 +54,38 @@ package com.example.shelfmaster.repository;
 
 import com.example.shelfmaster.models.Stock;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.util.List;
 import java.util.UUID;
 
 @Repository
 public interface StockRepository extends JpaRepository<Stock, UUID> {
+    /**
+     * Returns list of all unused stocks.
+     */
+    @Query("""
+           SELECT s FROM Stock s
+           WHERE NOT EXISTS (
+               SELECT p FROM Product p
+               JOIN p.stocks ps
+               WHERE ps.id = s.id
+           )
+           """)
+    List<Stock> findAllUnusedStocks();
+
+    /**
+     * Finds if stock with given ID is assigned to any product.
+     */
+    @Query("""
+           SELECT CASE WHEN COUNT(p) > 0 THEN TRUE ELSE FALSE END
+           FROM Product p
+               JOIN p.stocks s
+           WHERE s.id = :stockId
+           """)
+    boolean isStockIdUsed(@Param("stockId") UUID stockId);
 }
 package com.example.shelfmaster;
 
@@ -778,6 +792,18 @@ public class StockController {
     public void deleteById(@PathVariable("id") UUID id) {
         stockService.deleteById(id);
     }
+
+    /**
+     * Retrieves all stock records that are not assigned to any product.
+     *
+     * @return list of unused {@link StockDto}
+     */
+    @Operation(summary = "Retrieve unused stock records", description = "Returns a list of stocks not assigned to any product")
+    @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of unused stocks")
+    @GetMapping("/unused")
+    public List<StockDto> getUnused() {
+        return stockService.getUnused();
+    }
 }
 package com.example.shelfmaster.service;
 
@@ -848,6 +874,12 @@ public class StockService implements CrudService<StockDto, UUID> {
                 ));
         stockRepository.delete(stock);
     }
+
+    public List<StockDto> getUnused() {
+        log.info("Retrieving all unused stock records");
+        List<Stock> unusedStocks = stockRepository.findAllUnusedStocks();
+        return stockMapper.convertManyToDto(unusedStocks);
+    }
 }
 package com.example.shelfmaster.service;
 
@@ -860,7 +892,7 @@ import com.example.shelfmaster.repository.ProductRepository;
 import com.example.shelfmaster.repository.StockRepository;
 import com.example.shelfmaster.service.mapper.ProductMapper;
 import jakarta.persistence.EntityNotFoundException;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
@@ -944,7 +976,7 @@ public class ProductService implements CrudService<ProductDto, UUID> {
             throw new IllegalArgumentException("Product cannot have the same stock more than once.");
         }
 
-        if (stockIds.stream().anyMatch(productRepository::isStockIdUsed)) {
+        if (stockIds.stream().anyMatch(stockRepository::isStockIdUsed)) {
             throw new IllegalArgumentException("One or more stocks are already assigned to another product.");
         }
     }
@@ -1035,7 +1067,7 @@ public class ProductService implements CrudService<ProductDto, UUID> {
             throw new IllegalArgumentException("Product " + productId + " already contains stock " + stockId);
         }
 
-        if (productRepository.isStockIdUsed(stockId)) {
+        if (stockRepository.isStockIdUsed(stockId)) {
             throw new IllegalArgumentException(
                     "Stock with ID " + stockId + " is already assigned to another product"
             );
@@ -1271,13 +1303,25 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                 (productDto.getCategoryIds() == null)
                         ? new ArrayList<>()
                         : new ArrayList<>(categoryRepository.findAllById(productDto.getCategoryIds()));
-        product.setCategories(categories);
+
+        if (product.getCategories() == null) {
+            product.setCategories(categories);
+        } else {
+            product.getCategories().clear();
+            product.getCategories().addAll(categories);
+        }
 
         List<Stock> stocks =
                 (productDto.getStockIds() == null)
                         ? new ArrayList<>()
                         : new ArrayList<>(stockRepository.findAllById(productDto.getStockIds()));
-        product.setStocks(stocks);
+
+        if (product.getStocks() == null) {
+            product.setStocks(stocks);
+        } else {
+            product.getStocks().clear();
+            product.getStocks().addAll(stocks);
+        }
     }
 
     private void mapOtherClassesEntityToDto(Product product, ProductDto productDto){

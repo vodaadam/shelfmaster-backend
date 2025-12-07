@@ -53,13 +53,25 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                 (productDto.getCategoryIds() == null)
                         ? new ArrayList<>()
                         : new ArrayList<>(categoryRepository.findAllById(productDto.getCategoryIds()));
-        product.setCategories(categories);
+
+        if (product.getCategories() == null) {
+            product.setCategories(categories);
+        } else {
+            product.getCategories().clear();
+            product.getCategories().addAll(categories);
+        }
 
         List<Stock> stocks =
                 (productDto.getStockIds() == null)
                         ? new ArrayList<>()
                         : new ArrayList<>(stockRepository.findAllById(productDto.getStockIds()));
-        product.setStocks(stocks);
+
+        if (product.getStocks() == null) {
+            product.setStocks(stocks);
+        } else {
+            product.getStocks().clear();
+            product.getStocks().addAll(stocks);
+        }
     }
 
     private void mapOtherClassesEntityToDto(Product product, ProductDto productDto){
