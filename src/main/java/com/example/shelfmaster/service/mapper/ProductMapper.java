@@ -3,8 +3,8 @@ package com.example.shelfmaster.service.mapper;
 import com.example.shelfmaster.controller.dto.ProductDto;
 import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.models.Product;
+import com.example.shelfmaster.models.Stock;
 import com.example.shelfmaster.repository.CategoryRepository;
-import com.example.shelfmaster.repository.ProductRepository;
 import com.example.shelfmaster.repository.StockRepository;
 import jakarta.annotation.PostConstruct;
 import org.modelmapper.ModelMapper;
@@ -35,7 +35,7 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                     mapper.map(ProductDto::getName, Product::setName);
                     mapper.map(ProductDto::getDescription, Product::setDescription);
                     mapper.skip(Product::setCategories);
-                    mapper.skip(Product::setStock);
+                    mapper.skip(Product::setStocks);
                 });
 
         modelMapper.emptyTypeMap(Product.class, ProductDto.class)
@@ -44,7 +44,7 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                     mapper.map(Product::getName, ProductDto::setName);
                     mapper.map(Product::getDescription, ProductDto::setDescription);
                     mapper.skip(ProductDto::setCategoryIds);
-                    mapper.skip(ProductDto::setStockId);
+                    mapper.skip(ProductDto::setStockIds);
                 });
     }
 
@@ -54,9 +54,12 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                         ? new ArrayList<>()
                         : new ArrayList<>(categoryRepository.findAllById(productDto.getCategoryIds()));
         product.setCategories(categories);
-        product.setStock(
-                stockRepository.findById(productDto.getStockId()).orElse(null)
-        );
+
+        List<Stock> stocks =
+                (productDto.getStockIds() == null)
+                        ? new ArrayList<>()
+                        : new ArrayList<>(stockRepository.findAllById(productDto.getStockIds()));
+        product.setStocks(stocks);
     }
 
     private void mapOtherClassesEntityToDto(Product product, ProductDto productDto){
@@ -67,7 +70,13 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
                         .map(Category::getId)
                         .toList();
         productDto.setCategoryIds(categoryIds);
-        productDto.setStockId(product.getStock().getId());
+        List<UUID> stocksIds =
+                (product.getCategories() == null)
+                        ? new ArrayList<>()
+                        : product.getCategories().stream()
+                        .map(Category::getId)
+                        .toList();
+        productDto.setStockIds(stocksIds);
     }
 
     @Override

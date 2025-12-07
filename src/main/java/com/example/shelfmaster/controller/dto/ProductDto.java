@@ -29,6 +29,5 @@ public class ProductDto {
     @NotNull(message = "The category ids cannot be null")
     private List<UUID> categoryIds = new ArrayList<>();
 
-    @NotNull(message = "The stock id cannot be null")
-    private UUID stockId;
+    private List<UUID> stockIds;
 }

@@ -1,9 +1,12 @@
 package com.example.shelfmaster.service;
 
 import com.example.shelfmaster.controller.dto.ProductDto;
+import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.models.Product;
+import com.example.shelfmaster.models.Stock;
 import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.repository.ProductRepository;
+import com.example.shelfmaster.repository.StockRepository;
 import com.example.shelfmaster.service.mapper.ProductMapper;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -21,6 +24,7 @@ import java.util.UUID;
 public class ProductService implements CrudService<ProductDto, UUID> {
 
     private final ProductRepository productRepository;
+    private final StockRepository stockRepository;
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
 
@@ -60,6 +64,18 @@ public class ProductService implements CrudService<ProductDto, UUID> {
                         "Product description cannot be longer than 1023 characters"
                 );
             }
+        }
+
+        List<Category> categories = categoryRepository.findAllById(productDto.getCategoryIds());
+
+        if (categories.stream().map(Category::getName).distinct().count() != categories.size()) {
+            throw new IllegalArgumentException("Product cannot be more times in one category.");
+        }
+
+        List<UUID> stockIds = productDto.getStockIds();
+
+        if (stockIds.stream().distinct().count() != stockIds.size()) {
+            throw new IllegalArgumentException("Product cannot have the same stock more than once.");
         }
     }
 
@@ -119,5 +135,44 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
         List<Product> products = productRepository.findByCategories_Id(categoryId);
         return productMapper.convertManyToDto(products);
+    }
+
+    @Transactional
+    public void addCategory(UUID productId, UUID categoryId) {
+        log.info("Adding category ID '{}' to product ID '{}'", categoryId, productId);
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
+
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + categoryId));
+
+        if (productRepository.existsByIdAndCategories_Id(productId, categoryId)) {
+            throw new IllegalArgumentException("Product " + productId + " is already in category " + categoryId);
+        }
+
+        product.getCategories().add(category);
+
+        productRepository.save(product);
+    }
+
+
+    @Transactional
+    public void addStock(UUID productId, UUID stockId) {
+        log.info("Adding stock ID '{}' to product ID '{}'", stockId, productId);
+
+        if (productRepository.existsByIdAndStocks_Id(productId, stockId)) {
+            throw new IllegalArgumentException("Product " + productId + " already contains stock " + stockId);
+        }
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
+
+        Stock stock = stockRepository.findById(stockId)
+                .orElseThrow(() -> new EntityNotFoundException("Stock not found with id: " + stockId));
+
+        product.getStocks().add(stock);
+
+        productRepository.save(product);
     }
 }

@@ -11,4 +11,6 @@ import java.util.UUID;
 public interface ProductRepository extends JpaRepository<Product, UUID> {
     boolean existsByName(String name);
     List<Product> findByCategories_Id(UUID categoryId);
+    boolean existsByIdAndCategories_Id(UUID productId, UUID categoryId);
+    boolean existsByIdAndStocks_Id(UUID productId, UUID stockId);
 }

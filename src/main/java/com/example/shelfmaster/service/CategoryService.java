@@ -2,7 +2,9 @@ package com.example.shelfmaster.service;
 
 import com.example.shelfmaster.controller.dto.CategoryDto;
 import com.example.shelfmaster.models.Category;
+import com.example.shelfmaster.models.Product;
 import com.example.shelfmaster.repository.CategoryRepository;
+import com.example.shelfmaster.repository.ProductRepository;
 import com.example.shelfmaster.service.mapper.CategoryMapper;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,6 +22,7 @@ import java.util.UUID;
 public class CategoryService implements CrudService<CategoryDto, UUID> {
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
+    private final ProductRepository productRepository;
 
     @Override
     @Transactional
@@ -51,6 +54,12 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
             throw new IllegalArgumentException(
                     "Category name cannot be longer than 255 characters"
             );
+        }
+
+        List<Product> products = productRepository.findAllById(categoryDto.getProductIds());
+
+        if (products.stream().map(Product::getName).distinct().count() != products.size()) {
+            throw new IllegalArgumentException("Category cannot contain products with duplicate names");
         }
     }
 
@@ -105,11 +114,37 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
     }
 
     @Transactional
-    public List<CategoryDto> findCategoriesWithProductsHavingStockAtLeast(int minQuantity){
-        log.info("Finding categories with products having stock at least '{}'", minQuantity);
-        if(minQuantity < 0){
-            throw new IllegalArgumentException("Minimum quantity must be non-negative");
+    public void addProductToCategory(UUID categoryId, UUID productId) {
+        log.info("Adding product with ID '{}' to category with ID '{}'", productId, categoryId);
+
+        Category category = categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + categoryId));
+
+        Product product = productRepository.findById(productId)
+                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
+
+        if (categoryRepository.existsByIdAndProducts_Id(categoryId, productId)) {
+            throw new IllegalArgumentException("Product with ID " + productId + " is already in category " + categoryId);
         }
-        return categoryMapper.convertManyToDto(categoryRepository.findCategoriesWithProductsHavingStockAtLeast(minQuantity));
+
+        product.getCategories().add(category);
+        category.getProducts().add(product);
+
+        productRepository.save(product);
+    }
+
+    /**
+     * Vrátí kategorie, ve kterých je součet stocků všech produktů
+     * větší než zadaná hodnota.
+     *
+     * @param minTotalStock minimální celkový stock přes všechny produkty v kategorii
+     * @return seznam kategorií jako {@link CategoryDto}
+     */
+    @Transactional(readOnly = true)
+    public List<CategoryDto> getCategoriesWithTotalStockGreaterThan(long minTotalStock) {
+        log.info("Finding categories with total stock greater than {}", minTotalStock);
+        return categoryMapper.convertManyToDto(
+                categoryRepository.findCategoriesWithTotalStockGreaterThan(minTotalStock)
+        );
     }
 }

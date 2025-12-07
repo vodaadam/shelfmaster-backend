@@ -3,6 +3,7 @@ package com.example.shelfmaster.repository;
 import com.example.shelfmaster.models.Category;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -12,18 +13,22 @@ import java.util.UUID;
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
     boolean existsByName(String name);
 
+    boolean existsByIdAndProducts_Id(UUID categoryId, UUID productId);
+
     /**
-     * Returns all categories that have at least one product with stock quantity >= minQuantity.
+     * Najde kategorie, pro které je součet množství (quantity)
+     * všech stocků všech produktů v kategorii větší než daná hodnota.
      *
-     * @param minQuantity minimum stock quantity (inclusive) that a product must have
-     * @return list of categories matching the condition
      */
     @Query("""
-           SELECT DISTINCT c
-           FROM Category c
-           JOIN c.products p
-           JOIN p.stock s
-           WHERE s.quantity >= :minQuantity
+            SELECT c
+            FROM Category c
+                JOIN c.products p
+                JOIN p.stocks s
+            GROUP BY c.id, c.name
+            HAVING SUM(s.quantity) > :minTotalStock
            """)
-    List<Category> findCategoriesWithProductsHavingStockAtLeast(int minQuantity);
+    List<Category> findCategoriesWithTotalStockGreaterThan(
+            @Param("minTotalStock") long minTotalStock
+    );
 }

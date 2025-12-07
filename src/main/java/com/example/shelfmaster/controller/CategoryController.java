@@ -105,25 +105,46 @@ public class CategoryController {
     public void deleteById(@PathVariable("id") UUID id) {
         categoryService.deleteById(id);
     }
+
     /**
-     * Retrieves all categories that have at least one product whose stock
-     * quantity is greater than or equal to the given minimum quantity.
+     * Adds an existing product to an existing category.
      *
-     * @param minQuantity minimum stock quantity (inclusive)
-     * @return list of {@link CategoryDto} matching the condition
+     * @param categoryId UUID of the category to which the product will be added
+     * @param productId  UUID of the product to add to the category
      */
     @Operation(
-            summary = "Retrieve categories with products having stock at least given quantity",
-            description = "Returns categories that have at least one product whose stock quantity is "
-                    + "greater than or equal to the specified minimum quantity."
+            summary = "Add product to category",
+            description = "Adds an existing product to an existing category"
     )
     @ApiResponses(value = {
-            @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of categories"),
-            @ApiResponse(responseCode = "400", description = "Invalid minimum quantity (must be non-negative)")
+            @ApiResponse(responseCode = "204", description = "Product successfully added to category"),
+            @ApiResponse(responseCode = "400", description = "Product is already in the category or invalid input"),
+            @ApiResponse(responseCode = "404", description = "Category or product not found")
     })
-    @GetMapping("/with-stock-min/{minQuantity}")
-    public List<CategoryDto> getCategoriesWithProductsHavingStockAtLeast(
-            @PathVariable("minQuantity") int minQuantity) {
-        return categoryService.findCategoriesWithProductsHavingStockAtLeast(minQuantity);
+    @PostMapping("/{categoryId}/products/{productId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void addProduct(@PathVariable("categoryId") UUID categoryId,
+                           @PathVariable("productId") UUID productId) {
+        categoryService.addProductToCategory(categoryId, productId);
+    }
+
+    /**
+     * Retrieves categories where the total stock of all products
+     * in the category is greater than the specified minimum value.
+     *
+     * @param minTotalStock minimal required total stock for a category
+     * @return list of {@link CategoryDto} that satisfy the condition
+     */
+    @Operation(
+            summary = "Find categories by total stock of their products",
+            description = "Returns categories where the sum of stock quantities of all products in the category is greater than the given value"
+    )
+    @ApiResponses(value = {
+            @ApiResponse(responseCode = "200", description = "Successfully retrieved the list of categories")
+    })
+    @GetMapping("/by-total-stock")
+    public List<CategoryDto> getCategoriesByTotalStock(
+            @RequestParam("minTotalStock") long minTotalStock) {
+        return categoryService.getCategoriesWithTotalStockGreaterThan(minTotalStock);
     }
 }
