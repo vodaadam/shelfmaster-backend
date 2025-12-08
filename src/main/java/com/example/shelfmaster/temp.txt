@@ -141,7 +141,7 @@ public class Config {
     public ModelMapper modelMapper() {
         ModelMapper modelMapper = new ModelMapper();
         modelMapper.getConfiguration()
-                .setSkipNullEnabled(true);
+                .setSkipNullEnabled(false);
         return modelMapper;
     }
 }
@@ -182,7 +182,7 @@ public class Product {
     )
     private List<Category> categories = new ArrayList<>();
 
-    @OneToMany(cascade = CascadeType.ALL)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "product_id", referencedColumnName = "id_product")
     private List<Stock> stocks = new ArrayList<>();
 }
@@ -241,40 +241,66 @@ public class Stock {
 package com.example.shelfmaster;
 
 import jakarta.persistence.EntityNotFoundException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.time.LocalDateTime;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Handles IllegalArgumentException (validation errors, duplicates, etc.)
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException e) {
+    private Map<String, Object> baseBody(HttpStatus status, String message) {
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.BAD_REQUEST.value()); // 400
-        body.put("error", "Bad Request");
-        body.put("message", e.getMessage());
+        body.put("status", status.value());
+        body.put("error", status.getReasonPhrase());
+        body.put("message", message);
+        return body;
+    }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException e) {
+        Map<String, Object> body = baseBody(HttpStatus.BAD_REQUEST, e.getMessage());
+        return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<Map<String, Object>> handleEntityNotFound(EntityNotFoundException e) {
+        Map<String, Object> body = baseBody(HttpStatus.NOT_FOUND, e.getMessage());
+        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<Map<String, Object>> handleMethodArgumentNotValid(MethodArgumentNotValidException e) {
+        Map<String, Object> body = baseBody(HttpStatus.BAD_REQUEST, "Validation failed");
+
+        Map<String, String> fieldErrors = new HashMap<>();
+        List<FieldError> errors = e.getBindingResult().getFieldErrors();
+        for (FieldError error : errors) {
+            fieldErrors.put(error.getField(), error.getDefaultMessage());
+        }
+        body.put("fieldErrors", fieldErrors);
 
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
 
-    // Handles EntityNotFoundException (missing entities -> 404 Not Found)
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<Map<String, Object>> handleEntityNotFound(EntityNotFoundException e) {
-        Map<String, Object> body = new HashMap<>();
-        body.put("timestamp", LocalDateTime.now());
-        body.put("status", HttpStatus.NOT_FOUND.value()); // 404
-        body.put("error", "Not Found");
-        body.put("message", e.getMessage());
-
-        return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(DataIntegrityViolationException e) {
+        Map<String, Object> body = baseBody(
+                HttpStatus.CONFLICT,
+                "Database constraint violated. " +
+                        "Check unique constraints / foreign keys / nullability."
+        );
+        body.put("detail", e.getMostSpecificCause().getMessage());
+        return new ResponseEntity<>(body, HttpStatus.CONFLICT);
     }
 }
 package com.example.shelfmaster.controller.dto;
@@ -492,49 +518,6 @@ public class ProductController {
         return productService.findByCategoryId(categoryId);
     }
 
-    /**
-     * Adds an existing category to an existing product.
-     *
-     * @param productId  UUID of the product to which the category will be added
-     * @param categoryId UUID of the category to add to the product
-     */
-    @Operation(
-            summary = "Add category to product",
-            description = "Adds an existing category to an existing product"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Category successfully added to product"),
-            @ApiResponse(responseCode = "400", description = "Category is already assigned to the product or invalid input"),
-            @ApiResponse(responseCode = "404", description = "Product or category not found")
-    })
-    @PostMapping("/{productId}/categories/{categoryId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addCategory(@PathVariable("productId") UUID productId,
-                            @PathVariable("categoryId") UUID categoryId) {
-        productService.addCategory(productId, categoryId);
-    }
-
-    /**
-     * Adds an existing stock record to an existing product.
-     *
-     * @param productId UUID of the product to which the stock will be added
-     * @param stockId   UUID of the stock record to add to the product
-     */
-    @Operation(
-            summary = "Add stock to product",
-            description = "Adds an existing stock record to an existing product"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Stock successfully added to product"),
-            @ApiResponse(responseCode = "400", description = "Stock is already assigned to the product or invalid input"),
-            @ApiResponse(responseCode = "404", description = "Product or stock not found")
-    })
-    @PostMapping("/{productId}/stocks/{stockId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addStock(@PathVariable("productId") UUID productId,
-                         @PathVariable("stockId") UUID stockId) {
-        productService.addStock(productId, stockId);
-    }
 }
 package com.example.shelfmaster.controller;
 
@@ -644,27 +627,6 @@ public class CategoryController {
         categoryService.deleteById(id);
     }
 
-    /**
-     * Adds an existing product to an existing category.
-     *
-     * @param categoryId UUID of the category to which the product will be added
-     * @param productId  UUID of the product to add to the category
-     */
-    @Operation(
-            summary = "Add product to category",
-            description = "Adds an existing product to an existing category"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Product successfully added to category"),
-            @ApiResponse(responseCode = "400", description = "Product is already in the category or invalid input"),
-            @ApiResponse(responseCode = "404", description = "Category or product not found")
-    })
-    @PostMapping("/{categoryId}/products/{productId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addProduct(@PathVariable("categoryId") UUID categoryId,
-                           @PathVariable("productId") UUID productId) {
-        categoryService.addProductToCategory(categoryId, productId);
-    }
 
     /**
      * Retrieves categories where the total stock of all products
@@ -886,7 +848,6 @@ package com.example.shelfmaster.service;
 import com.example.shelfmaster.controller.dto.ProductDto;
 import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.models.Product;
-import com.example.shelfmaster.models.Stock;
 import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.repository.ProductRepository;
 import com.example.shelfmaster.repository.StockRepository;
@@ -898,7 +859,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -920,13 +883,16 @@ public class ProductService implements CrudService<ProductDto, UUID> {
             );
         }
         log.info("Creating product with name '{}'", productDto.getName());
+
         validateProductDto(productDto);
         validateCategoryIds(productDto.getCategoryIds());
         validateStockIds(productDto.getStockIds());
+
         if (productRepository.existsByName(productDto.getName()))
             throw new IllegalArgumentException(
                     "Product with name " + productDto.getName() + " already exists"
             );
+
         Product product = productMapper.convertToEntity(productDto);
         return productMapper.convertToDto(productRepository.save(product));
     }
@@ -953,19 +919,27 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     }
 
     private void validateCategoryIds(List<UUID> categoryIds) {
-        categoryIds.forEach(id -> {
-            if (!categoryRepository.existsById(id)) {
-                throw new EntityNotFoundException("Category not found with id: " + id);
-            }
-        });
-        List<Category> categories = categoryRepository.findAllById(categoryIds);
+        if (categoryIds == null || categoryIds.isEmpty()) {
+            throw new IllegalArgumentException("Category ids cannot be null or empty.");
+        }
 
-        if (categories.stream().map(Category::getName).distinct().count() != categories.size()) {
+        long distinctCount = categoryIds.stream().distinct().count();
+        if (distinctCount != categoryIds.size()) {
             throw new IllegalArgumentException("Product cannot be more times in one category.");
+        }
+
+        List<Category> categories = categoryRepository.findAllById(categoryIds);
+        if (categories.size() != distinctCount) {
+            throw new EntityNotFoundException("One or more categories were not found.");
         }
     }
 
+
     private void validateStockIds(List<UUID> stockIds) {
+        if (stockIds == null || stockIds.isEmpty()) {
+            return;
+        }
+
         stockIds.forEach(id -> {
             if (!stockRepository.existsById(id)) {
                 throw new EntityNotFoundException("Stock not found with id: " + id);
@@ -1000,12 +974,11 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     @Transactional
     public ProductDto updateById(UUID id, ProductDto productDto) {
         log.info("Updating product with ID '{}'", id);
-        if (productDto == null) {
-            throw new IllegalArgumentException(
-                    "ProductDto cannot be null."
-            );
-        }
+
         validateProductDto(productDto);
+        validateCategoryIds(productDto.getCategoryIds());
+        validateStockIds(productDto.getStockIds());
+
         Product product = productRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Product with id " + id + " not found"
@@ -1038,51 +1011,6 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         List<Product> products = productRepository.findByCategories_Id(categoryId);
         return productMapper.convertManyToDto(products);
     }
-
-    @Transactional
-    public void addCategory(UUID productId, UUID categoryId) {
-        log.info("Adding category ID '{}' to product ID '{}'", categoryId, productId);
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
-
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + categoryId));
-
-        if (productRepository.existsByIdAndCategories_Id(productId, categoryId)) {
-            throw new IllegalArgumentException("Product " + productId + " is already in category " + categoryId);
-        }
-
-        product.getCategories().add(category);
-
-        productRepository.save(product);
-    }
-
-
-    @Transactional
-    public void addStock(UUID productId, UUID stockId) {
-        log.info("Adding stock ID '{}' to product ID '{}'", stockId, productId);
-
-        if (productRepository.existsByIdAndStocks_Id(productId, stockId)) {
-            throw new IllegalArgumentException("Product " + productId + " already contains stock " + stockId);
-        }
-
-        if (stockRepository.isStockIdUsed(stockId)) {
-            throw new IllegalArgumentException(
-                    "Stock with ID " + stockId + " is already assigned to another product"
-            );
-        }
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
-
-        Stock stock = stockRepository.findById(stockId)
-                .orElseThrow(() -> new EntityNotFoundException("Stock not found with id: " + stockId));
-
-        product.getStocks().add(stock);
-
-        productRepository.save(product);
-    }
 }
 package com.example.shelfmaster.service.mapper;
 
@@ -1093,13 +1021,13 @@ import com.example.shelfmaster.repository.ProductRepository;
 import jakarta.annotation.PostConstruct;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Component
 public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
+
     private final ModelMapper modelMapper;
     private final ProductRepository productRepository;
 
@@ -1113,7 +1041,7 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
         modelMapper.emptyTypeMap(CategoryDto.class, Category.class)
                 .addMappings(mapper -> {
                     mapper.map(CategoryDto::getName, Category::setName);
-                    mapper.map(CategoryDto::getId, Category::setId);
+                    mapper.skip(Category::setId);
                     mapper.skip(Category::setProducts);
                 });
 
@@ -1127,49 +1055,34 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
 
     @Override
     public Category convertToEntity(CategoryDto categoryDto){
-
         Category category = modelMapper.map(categoryDto, Category.class);
-        List<Product> products =
-                (categoryDto.getProductIds() == null)
-                        ? new ArrayList<>()
-                        : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
+        List<Product> products = (categoryDto.getProductIds() == null)
+                ? new ArrayList<>()
+                : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
         category.setProducts(products);
         return category;
     }
 
-
     @Override
     public CategoryDto convertToDto(Category category){
         CategoryDto categoryDto = modelMapper.map(category, CategoryDto.class);
-        List<UUID> productIds =
-                (category.getProducts() == null)
-                        ? new ArrayList<>()
-                        : category.getProducts().stream()
-                        .map(Product::getId)
-                        .toList();
+        List<UUID> productIds = (category.getProducts() == null)
+                ? new ArrayList<>()
+                : category.getProducts().stream().map(Product::getId).toList();
         categoryDto.setProductIds(productIds);
         return categoryDto;
     }
 
-
     @Override
     public List<CategoryDto> convertManyToDto(List<Category> categories) {
-        return categories.stream()
-                .map(this::convertToDto)
-                .toList();
+        return categories.stream().map(this::convertToDto).toList();
     }
 
     @Override
     public void updateEntityFromDto(CategoryDto categoryDto, Category category){
         modelMapper.map(categoryDto, category);
-        List<Product> products =
-                (categoryDto.getProductIds() == null)
-                        ? new ArrayList<>()
-                        : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
-        category.setProducts(products);
     }
-}
-package com.example.shelfmaster.service.mapper;
+}package com.example.shelfmaster.service.mapper;
 
 import com.example.shelfmaster.controller.dto.StockDto;
 import com.example.shelfmaster.models.Stock;
@@ -1194,9 +1107,9 @@ public class StockMapper implements EntityMapper<Stock, StockDto> {
     public void setupMapper() {
         modelMapper.emptyTypeMap(StockDto.class, Stock.class)
                 .addMappings(mapper -> {
-                    mapper.map(StockDto::getId, Stock::setId);
                     mapper.map(StockDto::getWarehouseSector, Stock::setWarehouseSector);
                     mapper.map(StockDto::getQuantity, Stock::setQuantity);
+                    mapper.skip(Stock::setId);
                 });
 
         modelMapper.emptyTypeMap(Stock.class, StockDto.class)
@@ -1281,10 +1194,10 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
     public void setupMapper() {
         modelMapper.emptyTypeMap(ProductDto.class, Product.class)
                 .addMappings(mapper -> {
-                    mapper.map(ProductDto::getId, Product::setId);
                     mapper.map(ProductDto::getName, Product::setName);
                     mapper.map(ProductDto::getDescription, Product::setDescription);
                     mapper.skip(Product::setCategories);
+                    mapper.skip(Product::setId);
                     mapper.skip(Product::setStocks);
                 });
 
@@ -1400,7 +1313,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -1419,8 +1334,11 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
                     "CategoryDto cannot be null."
             );
         }
-        validateCategoryDto(categoryDto);
         log.info("Creating category with name '{}'", categoryDto.getName());
+
+        validateCategoryDto(categoryDto);
+        validateProductIds(categoryDto.getProductIds());
+
         if (categoryRepository.existsByName(categoryDto.getName())) {
             throw new IllegalArgumentException(
                     "Category with name " + categoryDto.getName() + " already exists"
@@ -1428,6 +1346,22 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         }
         Category category = categoryMapper.convertToEntity(categoryDto);
         return categoryMapper.convertToDto(categoryRepository.save(category));
+    }
+
+    private void validateProductIds(List<UUID> productIds) {
+        if(productIds == null || productIds.isEmpty())
+            return;
+
+        long distinctCount = productIds.stream().distinct().count();
+        if (distinctCount != productIds.size()) {
+            throw new IllegalArgumentException("Category cannot contain the same product more than once");
+        }
+
+        List<Product> products = productRepository.findAllById(productIds);
+        if (products.size() != distinctCount) {
+            throw new EntityNotFoundException("One or more products were not found.");
+        }
+
     }
 
     private void validateCategoryDto(CategoryDto categoryDto) {
@@ -1441,12 +1375,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
             throw new IllegalArgumentException(
                     "Category name cannot be longer than 255 characters"
             );
-        }
-
-        List<Product> products = productRepository.findAllById(categoryDto.getProductIds());
-
-        if (products.stream().map(Product::getName).distinct().count() != products.size()) {
-            throw new IllegalArgumentException("Category cannot contain products with duplicate names");
         }
     }
 
@@ -1474,16 +1402,22 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
                     "CategoryDto cannot be null."
             );
         }
+
         validateCategoryDto(categoryDto);
+        validateProductIds(categoryDto.getProductIds());
         Category category = categoryRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Category with id " + id + " not found"
         ));
+
         if (categoryRepository.existsByName(categoryDto.getName()) && !category.getName().equals(categoryDto.getName())) {
             throw new IllegalArgumentException(
-                    "Product with name '" + category.getName() + "' already exists"
+                    "Category with name '" + category.getName() + "' already exists"
             );
         }
+
+        compareDtoAndEntityProducts(category, categoryDto);
+
         categoryMapper.updateEntityFromDto(categoryDto, category);
         return categoryMapper.convertToDto(categoryRepository.save(category));
 
@@ -1500,25 +1434,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         categoryRepository.delete(category);
     }
 
-    @Transactional
-    public void addProductToCategory(UUID categoryId, UUID productId) {
-        log.info("Adding product with ID '{}' to category with ID '{}'", productId, categoryId);
-
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + categoryId));
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
-
-        if (categoryRepository.existsByIdAndProducts_Id(categoryId, productId)) {
-            throw new IllegalArgumentException("Product with ID " + productId + " is already in category " + categoryId);
-        }
-
-        product.getCategories().add(category);
-        category.getProducts().add(product);
-
-        productRepository.save(product);
-    }
 
     /**
      * Vrátí kategorie, ve kterých je součet stocků všech produktů
@@ -1533,5 +1448,55 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         return categoryMapper.convertManyToDto(
                 categoryRepository.findCategoriesWithTotalStockGreaterThan(minTotalStock)
         );
+    }
+
+    private void compareDtoAndEntityProducts(Category category, CategoryDto categoryDto) {
+        List<UUID> dtoIds = (categoryDto.getProductIds() == null)
+                ? List.of()
+                : categoryDto.getProductIds();
+
+        List<UUID> currentIds = category.getProducts().stream()
+                .map(Product::getId)
+                .toList();
+
+        Set<UUID> dtoSet = new HashSet<>(dtoIds);
+        Set<UUID> currentSet = new HashSet<>(currentIds);
+
+        Set<UUID> toRemove = new HashSet<>(currentSet);
+        toRemove.removeAll(dtoSet);
+
+        Set<UUID> toAdd = new HashSet<>(dtoSet);
+        toAdd.removeAll(currentSet);
+
+        detachCategoryFromProducts(category.getId(), toRemove);
+        attachCategoryToProducts(category, toAdd);
+    }
+
+    private void detachCategoryFromProducts(UUID categoryId, Set<UUID> productIdsToRemove) {
+        if (productIdsToRemove == null || productIdsToRemove.isEmpty()) {
+            return;
+        }
+
+        List<Product> products = productRepository.findAllById(productIdsToRemove);
+
+        for (Product product : products) {
+            product.getCategories().removeIf(c -> c.getId().equals(categoryId));
+        }
+
+        productRepository.saveAll(products);
+    }
+
+    private void attachCategoryToProducts(Category category, Set<UUID> productIdsToAdd) {
+        if (productIdsToAdd == null || productIdsToAdd.isEmpty()) {
+            return;
+        }
+
+        List<Product> products = productRepository.findAllById(productIdsToAdd);
+
+        for (Product product : products) {
+            product.getCategories().add(category);
+        }
+
+        productRepository.saveAll(products);
     }
 }

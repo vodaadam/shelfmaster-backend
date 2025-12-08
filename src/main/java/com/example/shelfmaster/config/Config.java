@@ -10,7 +10,7 @@ public class Config {
     public ModelMapper modelMapper() {
         ModelMapper modelMapper = new ModelMapper();
         modelMapper.getConfiguration()
-                .setSkipNullEnabled(true);
+                .setSkipNullEnabled(false);
         return modelMapper;
     }
 }

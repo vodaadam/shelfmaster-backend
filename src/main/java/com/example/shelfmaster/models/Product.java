@@ -35,7 +35,7 @@ public class Product {
     )
     private List<Category> categories = new ArrayList<>();
 
-    @OneToMany(cascade = CascadeType.ALL)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "product_id", referencedColumnName = "id_product")
     private List<Stock> stocks = new ArrayList<>();
 }

@@ -23,9 +23,9 @@ public class StockMapper implements EntityMapper<Stock, StockDto> {
     public void setupMapper() {
         modelMapper.emptyTypeMap(StockDto.class, Stock.class)
                 .addMappings(mapper -> {
-                    mapper.map(StockDto::getId, Stock::setId);
                     mapper.map(StockDto::getWarehouseSector, Stock::setWarehouseSector);
                     mapper.map(StockDto::getQuantity, Stock::setQuantity);
+                    mapper.skip(Stock::setId);
                 });
 
         modelMapper.emptyTypeMap(Stock.class, StockDto.class)

@@ -106,27 +106,6 @@ public class CategoryController {
         categoryService.deleteById(id);
     }
 
-    /**
-     * Adds an existing product to an existing category.
-     *
-     * @param categoryId UUID of the category to which the product will be added
-     * @param productId  UUID of the product to add to the category
-     */
-    @Operation(
-            summary = "Add product to category",
-            description = "Adds an existing product to an existing category"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Product successfully added to category"),
-            @ApiResponse(responseCode = "400", description = "Product is already in the category or invalid input"),
-            @ApiResponse(responseCode = "404", description = "Category or product not found")
-    })
-    @PostMapping("/{categoryId}/products/{productId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addProduct(@PathVariable("categoryId") UUID categoryId,
-                           @PathVariable("productId") UUID productId) {
-        categoryService.addProductToCategory(categoryId, productId);
-    }
 
     /**
      * Retrieves categories where the total stock of all products

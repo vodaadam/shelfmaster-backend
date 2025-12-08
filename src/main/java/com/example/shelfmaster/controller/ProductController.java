@@ -126,47 +126,4 @@ public class ProductController {
         return productService.findByCategoryId(categoryId);
     }
 
-    /**
-     * Adds an existing category to an existing product.
-     *
-     * @param productId  UUID of the product to which the category will be added
-     * @param categoryId UUID of the category to add to the product
-     */
-    @Operation(
-            summary = "Add category to product",
-            description = "Adds an existing category to an existing product"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Category successfully added to product"),
-            @ApiResponse(responseCode = "400", description = "Category is already assigned to the product or invalid input"),
-            @ApiResponse(responseCode = "404", description = "Product or category not found")
-    })
-    @PostMapping("/{productId}/categories/{categoryId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addCategory(@PathVariable("productId") UUID productId,
-                            @PathVariable("categoryId") UUID categoryId) {
-        productService.addCategory(productId, categoryId);
-    }
-
-    /**
-     * Adds an existing stock record to an existing product.
-     *
-     * @param productId UUID of the product to which the stock will be added
-     * @param stockId   UUID of the stock record to add to the product
-     */
-    @Operation(
-            summary = "Add stock to product",
-            description = "Adds an existing stock record to an existing product"
-    )
-    @ApiResponses(value = {
-            @ApiResponse(responseCode = "204", description = "Stock successfully added to product"),
-            @ApiResponse(responseCode = "400", description = "Stock is already assigned to the product or invalid input"),
-            @ApiResponse(responseCode = "404", description = "Product or stock not found")
-    })
-    @PostMapping("/{productId}/stocks/{stockId}")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void addStock(@PathVariable("productId") UUID productId,
-                         @PathVariable("stockId") UUID stockId) {
-        productService.addStock(productId, stockId);
-    }
 }

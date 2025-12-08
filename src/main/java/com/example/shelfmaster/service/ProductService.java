@@ -3,7 +3,6 @@ package com.example.shelfmaster.service;
 import com.example.shelfmaster.controller.dto.ProductDto;
 import com.example.shelfmaster.models.Category;
 import com.example.shelfmaster.models.Product;
-import com.example.shelfmaster.models.Stock;
 import com.example.shelfmaster.repository.CategoryRepository;
 import com.example.shelfmaster.repository.ProductRepository;
 import com.example.shelfmaster.repository.StockRepository;
@@ -37,13 +36,16 @@ public class ProductService implements CrudService<ProductDto, UUID> {
             );
         }
         log.info("Creating product with name '{}'", productDto.getName());
+
         validateProductDto(productDto);
-        validateCategoryIds(productDto.getCategoryIds());
-        validateStockIds(productDto.getStockIds());
+        validateCategoryIds(productDto);
+        validateStockIds(productDto);
+
         if (productRepository.existsByName(productDto.getName()))
             throw new IllegalArgumentException(
                     "Product with name " + productDto.getName() + " already exists"
             );
+
         Product product = productMapper.convertToEntity(productDto);
         return productMapper.convertToDto(productRepository.save(product));
     }
@@ -69,20 +71,31 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
     }
 
-    private void validateCategoryIds(List<UUID> categoryIds) {
-        categoryIds.forEach(id -> {
-            if (!categoryRepository.existsById(id)) {
-                throw new EntityNotFoundException("Category not found with id: " + id);
-            }
-        });
-        List<Category> categories = categoryRepository.findAllById(categoryIds);
+    private void validateCategoryIds(ProductDto productDto) {
+        List<UUID> categoryIds = productDto.getCategoryIds();
+        if (categoryIds == null || categoryIds.isEmpty()) {
+            throw new IllegalArgumentException("Category ids cannot be null or empty.");
+        }
 
-        if (categories.stream().map(Category::getName).distinct().count() != categories.size()) {
+        long distinctCount = categoryIds.stream().distinct().count();
+        if (distinctCount != categoryIds.size()) {
             throw new IllegalArgumentException("Product cannot be more times in one category.");
+        }
+
+        List<Category> categories = categoryRepository.findAllById(categoryIds);
+        if (categories.size() != distinctCount) {
+            throw new EntityNotFoundException("One or more categories were not found.");
         }
     }
 
-    private void validateStockIds(List<UUID> stockIds) {
+
+    private void validateStockIds(ProductDto productDto) {
+        List<UUID> stockIds = productDto.getStockIds();
+
+        if (stockIds == null || stockIds.isEmpty()) {
+            return;
+        }
+
         stockIds.forEach(id -> {
             if (!stockRepository.existsById(id)) {
                 throw new EntityNotFoundException("Stock not found with id: " + id);
@@ -93,7 +106,7 @@ public class ProductService implements CrudService<ProductDto, UUID> {
             throw new IllegalArgumentException("Product cannot have the same stock more than once.");
         }
 
-        if (stockIds.stream().anyMatch(stockRepository::isStockIdUsed)) {
+        if (stockIds.stream().anyMatch(stockId -> stockRepository.isStockIdUsed(stockId, productDto.getName()))) {
             throw new IllegalArgumentException("One or more stocks are already assigned to another product.");
         }
     }
@@ -117,12 +130,11 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     @Transactional
     public ProductDto updateById(UUID id, ProductDto productDto) {
         log.info("Updating product with ID '{}'", id);
-        if (productDto == null) {
-            throw new IllegalArgumentException(
-                    "ProductDto cannot be null."
-            );
-        }
+
         validateProductDto(productDto);
+        validateCategoryIds(productDto);
+        validateStockIds(productDto);
+
         Product product = productRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Product with id " + id + " not found"
@@ -154,50 +166,5 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
         List<Product> products = productRepository.findByCategories_Id(categoryId);
         return productMapper.convertManyToDto(products);
-    }
-
-    @Transactional
-    public void addCategory(UUID productId, UUID categoryId) {
-        log.info("Adding category ID '{}' to product ID '{}'", categoryId, productId);
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
-
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + categoryId));
-
-        if (productRepository.existsByIdAndCategories_Id(productId, categoryId)) {
-            throw new IllegalArgumentException("Product " + productId + " is already in category " + categoryId);
-        }
-
-        product.getCategories().add(category);
-
-        productRepository.save(product);
-    }
-
-
-    @Transactional
-    public void addStock(UUID productId, UUID stockId) {
-        log.info("Adding stock ID '{}' to product ID '{}'", stockId, productId);
-
-        if (productRepository.existsByIdAndStocks_Id(productId, stockId)) {
-            throw new IllegalArgumentException("Product " + productId + " already contains stock " + stockId);
-        }
-
-        if (stockRepository.isStockIdUsed(stockId)) {
-            throw new IllegalArgumentException(
-                    "Stock with ID " + stockId + " is already assigned to another product"
-            );
-        }
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
-
-        Stock stock = stockRepository.findById(stockId)
-                .orElseThrow(() -> new EntityNotFoundException("Stock not found with id: " + stockId));
-
-        product.getStocks().add(stock);
-
-        productRepository.save(product);
     }
 }

@@ -13,7 +13,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @Service
@@ -32,8 +34,11 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
                     "CategoryDto cannot be null."
             );
         }
-        validateCategoryDto(categoryDto);
         log.info("Creating category with name '{}'", categoryDto.getName());
+
+        validateCategoryDto(categoryDto);
+        validateProductIds(categoryDto.getProductIds());
+
         if (categoryRepository.existsByName(categoryDto.getName())) {
             throw new IllegalArgumentException(
                     "Category with name " + categoryDto.getName() + " already exists"
@@ -41,6 +46,22 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         }
         Category category = categoryMapper.convertToEntity(categoryDto);
         return categoryMapper.convertToDto(categoryRepository.save(category));
+    }
+
+    private void validateProductIds(List<UUID> productIds) {
+        if(productIds == null || productIds.isEmpty())
+            return;
+
+        long distinctCount = productIds.stream().distinct().count();
+        if (distinctCount != productIds.size()) {
+            throw new IllegalArgumentException("Category cannot contain the same product more than once");
+        }
+
+        List<Product> products = productRepository.findAllById(productIds);
+        if (products.size() != distinctCount) {
+            throw new EntityNotFoundException("One or more products were not found.");
+        }
+
     }
 
     private void validateCategoryDto(CategoryDto categoryDto) {
@@ -54,12 +75,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
             throw new IllegalArgumentException(
                     "Category name cannot be longer than 255 characters"
             );
-        }
-
-        List<Product> products = productRepository.findAllById(categoryDto.getProductIds());
-
-        if (products.stream().map(Product::getName).distinct().count() != products.size()) {
-            throw new IllegalArgumentException("Category cannot contain products with duplicate names");
         }
     }
 
@@ -87,16 +102,22 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
                     "CategoryDto cannot be null."
             );
         }
+
         validateCategoryDto(categoryDto);
+        validateProductIds(categoryDto.getProductIds());
         Category category = categoryRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Category with id " + id + " not found"
         ));
+
         if (categoryRepository.existsByName(categoryDto.getName()) && !category.getName().equals(categoryDto.getName())) {
             throw new IllegalArgumentException(
-                    "Product with name '" + category.getName() + "' already exists"
+                    "Category with name '" + category.getName() + "' already exists"
             );
         }
+
+        compareDtoAndEntityProducts(category, categoryDto);
+
         categoryMapper.updateEntityFromDto(categoryDto, category);
         return categoryMapper.convertToDto(categoryRepository.save(category));
 
@@ -113,25 +134,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         categoryRepository.delete(category);
     }
 
-    @Transactional
-    public void addProductToCategory(UUID categoryId, UUID productId) {
-        log.info("Adding product with ID '{}' to category with ID '{}'", productId, categoryId);
-
-        Category category = categoryRepository.findById(categoryId)
-                .orElseThrow(() -> new EntityNotFoundException("Category not found with id: " + categoryId));
-
-        Product product = productRepository.findById(productId)
-                .orElseThrow(() -> new EntityNotFoundException("Product not found with id: " + productId));
-
-        if (categoryRepository.existsByIdAndProducts_Id(categoryId, productId)) {
-            throw new IllegalArgumentException("Product with ID " + productId + " is already in category " + categoryId);
-        }
-
-        product.getCategories().add(category);
-        category.getProducts().add(product);
-
-        productRepository.save(product);
-    }
 
     /**
      * Vrátí kategorie, ve kterých je součet stocků všech produktů
@@ -146,5 +148,55 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         return categoryMapper.convertManyToDto(
                 categoryRepository.findCategoriesWithTotalStockGreaterThan(minTotalStock)
         );
+    }
+
+    private void compareDtoAndEntityProducts(Category category, CategoryDto categoryDto) {
+        List<UUID> dtoIds = (categoryDto.getProductIds() == null)
+                ? List.of()
+                : categoryDto.getProductIds();
+
+        List<UUID> currentIds = category.getProducts().stream()
+                .map(Product::getId)
+                .toList();
+
+        Set<UUID> dtoSet = new HashSet<>(dtoIds);
+        Set<UUID> currentSet = new HashSet<>(currentIds);
+
+        Set<UUID> toRemove = new HashSet<>(currentSet);
+        toRemove.removeAll(dtoSet);
+
+        Set<UUID> toAdd = new HashSet<>(dtoSet);
+        toAdd.removeAll(currentSet);
+
+        detachCategoryFromProducts(category.getId(), toRemove);
+        attachCategoryToProducts(category, toAdd);
+    }
+
+    private void detachCategoryFromProducts(UUID categoryId, Set<UUID> productIdsToRemove) {
+        if (productIdsToRemove == null || productIdsToRemove.isEmpty()) {
+            return;
+        }
+
+        List<Product> products = productRepository.findAllById(productIdsToRemove);
+
+        for (Product product : products) {
+            product.getCategories().removeIf(c -> c.getId().equals(categoryId));
+        }
+
+        productRepository.saveAll(products);
+    }
+
+    private void attachCategoryToProducts(Category category, Set<UUID> productIdsToAdd) {
+        if (productIdsToAdd == null || productIdsToAdd.isEmpty()) {
+            return;
+        }
+
+        List<Product> products = productRepository.findAllById(productIdsToAdd);
+
+        for (Product product : products) {
+            product.getCategories().add(category);
+        }
+
+        productRepository.saveAll(products);
     }
 }

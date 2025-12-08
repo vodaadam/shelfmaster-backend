@@ -25,13 +25,15 @@ public interface StockRepository extends JpaRepository<Stock, UUID> {
     List<Stock> findAllUnusedStocks();
 
     /**
-     * Finds if stock with given ID is assigned to any product.
+     * Finds if stock with given ID is assigned to any product except the one with given name.
      */
     @Query("""
-           SELECT CASE WHEN COUNT(p) > 0 THEN TRUE ELSE FALSE END
-           FROM Product p
-               JOIN p.stocks s
-           WHERE s.id = :stockId
-           """)
-    boolean isStockIdUsed(@Param("stockId") UUID stockId);
+       SELECT CASE WHEN COUNT(p) > 0 THEN TRUE ELSE FALSE END
+       FROM Product p
+           JOIN p.stocks s
+       WHERE s.id = :stockId
+         AND (:productName IS NULL OR p.name <> :productName)
+       """)
+    boolean isStockIdUsed(@Param("stockId") UUID stockId,
+                          @Param("productName") String productName);
 }

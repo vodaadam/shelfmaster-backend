@@ -7,13 +7,13 @@ import com.example.shelfmaster.repository.ProductRepository;
 import jakarta.annotation.PostConstruct;
 import org.modelmapper.ModelMapper;
 import org.springframework.stereotype.Component;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
 @Component
 public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
+
     private final ModelMapper modelMapper;
     private final ProductRepository productRepository;
 
@@ -27,7 +27,7 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
         modelMapper.emptyTypeMap(CategoryDto.class, Category.class)
                 .addMappings(mapper -> {
                     mapper.map(CategoryDto::getName, Category::setName);
-                    mapper.map(CategoryDto::getId, Category::setId);
+                    mapper.skip(Category::setId);
                     mapper.skip(Category::setProducts);
                 });
 
@@ -41,45 +41,31 @@ public class CategoryMapper implements EntityMapper<Category, CategoryDto>{
 
     @Override
     public Category convertToEntity(CategoryDto categoryDto){
-
         Category category = modelMapper.map(categoryDto, Category.class);
-        List<Product> products =
-                (categoryDto.getProductIds() == null)
-                        ? new ArrayList<>()
-                        : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
+        List<Product> products = (categoryDto.getProductIds() == null)
+                ? new ArrayList<>()
+                : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
         category.setProducts(products);
         return category;
     }
 
-
     @Override
     public CategoryDto convertToDto(Category category){
         CategoryDto categoryDto = modelMapper.map(category, CategoryDto.class);
-        List<UUID> productIds =
-                (category.getProducts() == null)
-                        ? new ArrayList<>()
-                        : category.getProducts().stream()
-                        .map(Product::getId)
-                        .toList();
+        List<UUID> productIds = (category.getProducts() == null)
+                ? new ArrayList<>()
+                : category.getProducts().stream().map(Product::getId).toList();
         categoryDto.setProductIds(productIds);
         return categoryDto;
     }
 
-
     @Override
     public List<CategoryDto> convertManyToDto(List<Category> categories) {
-        return categories.stream()
-                .map(this::convertToDto)
-                .toList();
+        return categories.stream().map(this::convertToDto).toList();
     }
 
     @Override
     public void updateEntityFromDto(CategoryDto categoryDto, Category category){
         modelMapper.map(categoryDto, category);
-        List<Product> products =
-                (categoryDto.getProductIds() == null)
-                        ? new ArrayList<>()
-                        : new ArrayList<>(productRepository.findAllById(categoryDto.getProductIds()));
-        category.setProducts(products);
     }
 }

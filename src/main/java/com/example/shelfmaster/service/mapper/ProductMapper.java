@@ -31,10 +31,10 @@ public class ProductMapper implements EntityMapper<Product, ProductDto>{
     public void setupMapper() {
         modelMapper.emptyTypeMap(ProductDto.class, Product.class)
                 .addMappings(mapper -> {
-                    mapper.map(ProductDto::getId, Product::setId);
                     mapper.map(ProductDto::getName, Product::setName);
                     mapper.map(ProductDto::getDescription, Product::setDescription);
                     mapper.skip(Product::setCategories);
+                    mapper.skip(Product::setId);
                     mapper.skip(Product::setStocks);
                 });
 
