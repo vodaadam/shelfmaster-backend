@@ -1,0 +1,25 @@
+stages:
+  - test
+  - compile
+
+compile:
+  stage: compile
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - echo "Kompiluji aplikaci"
+    - mvn -B -DskipTests compile
+
+unit-tests:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - echo "Test 1"
+    - mvn -B test -Dtest="*UnitTest"
+
+integration-and-parameterized-tests:
+  stage: test
+  image: maven:3.9.9-eclipse-temurin-17
+  script:
+    - echo "Test 2"
+    - mvn -B test -Dtest="*IntegrationTest"
+    - mvn -B test -Dtest="*ParameterizedTest"
