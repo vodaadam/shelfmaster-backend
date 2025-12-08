@@ -48,5 +48,5 @@ classDiagram
         int quantity
     }
 
-    Product "*" -- "*" Category : "Patří do (M:N)"
-    Product "1" -- "*" Stock : "Má zásobu (1:N)"
+    Product "*" -- "*" Category : MN_Relation
+    Product "1" -- "*" Stock : 1N_Relation
