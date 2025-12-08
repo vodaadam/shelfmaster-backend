@@ -18,14 +18,26 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
+/**
+ * Service for CRUD operations on categories.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor
 public class CategoryService implements CrudService<CategoryDto, UUID> {
+
     private final CategoryRepository categoryRepository;
     private final CategoryMapper categoryMapper;
     private final ProductRepository productRepository;
 
+    /**
+     * Creates a new category.
+     *
+     * @param categoryDto input category data
+     * @return created category DTO
+     * @throws IllegalArgumentException if name invalid or already exists
+     * @throws EntityNotFoundException  if some products do not exist
+     */
     @Override
     @Transactional
     public CategoryDto create(CategoryDto categoryDto) {
@@ -43,6 +55,13 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         return categoryMapper.convertToDto(categoryRepository.save(category));
     }
 
+    /**
+     * Validates product IDs assigned to category.
+     *
+     * @param productIds list of product IDs
+     * @throws IllegalArgumentException if duplicated product IDs
+     * @throws EntityNotFoundException  if some products do not exist
+     */
     private void validateProductIds(List<UUID> productIds) {
         if(productIds == null || productIds.isEmpty())
             return;
@@ -59,6 +78,12 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
 
     }
 
+    /**
+     * Validates basic category DTO fields.
+     *
+     * @param categoryDto category data to validate
+     * @throws IllegalArgumentException if name blank or too long
+     */
     private void validateCategoryDto(CategoryDto categoryDto) {
         if (categoryDto.getName().isBlank()) {
             throw new IllegalArgumentException(
@@ -73,6 +98,13 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         }
     }
 
+    /**
+     * Finds category by ID.
+     *
+     * @param id category ID
+     * @return found category DTO
+     * @throws EntityNotFoundException if category not found
+     */
     @Override
     public CategoryDto getById(UUID id) {
         Category category = categoryRepository.findById(id).orElseThrow(() -> new
@@ -82,12 +114,26 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         return categoryMapper.convertToDto(category);
     }
 
+    /**
+     * Returns all categories sorted by name.
+     *
+     * @return list of category DTOs
+     */
     @Override
     public List<CategoryDto> getAll() {
         List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
         return categoryMapper.convertManyToDto(categories);
     }
 
+    /**
+     * Updates category by ID.
+     *
+     * @param id          category ID
+     * @param categoryDto new category data
+     * @return updated category DTO
+     * @throws IllegalArgumentException if name invalid or already used
+     * @throws EntityNotFoundException  if category or products not found
+     */
     @Override
     @Transactional
     public CategoryDto updateById(UUID id, CategoryDto categoryDto) {
@@ -113,6 +159,12 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
 
     }
 
+    /**
+     * Deletes category by ID.
+     *
+     * @param id category ID
+     * @throws EntityNotFoundException if category not found
+     */
     @Override
     @Transactional
     public void deleteById(UUID id) {
@@ -126,11 +178,10 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
 
 
     /**
-     * Vrátí kategorie, ve kterých je součet stocků všech produktů
-     * větší než zadaná hodnota.
+     * Finds categories with total stock greater than value.
      *
-     * @param minTotalStock minimální celkový stock přes všechny produkty v kategorii
-     * @return seznam kategorií jako {@link CategoryDto}
+     * @param minTotalStock minimal total stock sum
+     * @return list of matching category DTOs
      */
     @Transactional(readOnly = true)
     public List<CategoryDto> getCategoriesWithTotalStockGreaterThan(long minTotalStock) {
@@ -140,6 +191,12 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         );
     }
 
+    /**
+     * Syncs products between DTO and entity.
+     *
+     * @param category   current category entity
+     * @param categoryDto category DTO with product IDs
+     */
     private void compareDtoAndEntityProducts(Category category, CategoryDto categoryDto) {
         List<UUID> dtoIds = (categoryDto.getProductIds() == null)
                 ? List.of()
@@ -162,6 +219,12 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         attachCategoryToProducts(category, toAdd);
     }
 
+    /**
+     * Removes category from given products.
+     *
+     * @param categoryId        category ID
+     * @param productIdsToRemove product IDs to detach
+     */
     private void detachCategoryFromProducts(UUID categoryId, Set<UUID> productIdsToRemove) {
         if (productIdsToRemove == null || productIdsToRemove.isEmpty()) {
             return;
@@ -176,6 +239,12 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
         productRepository.saveAll(products);
     }
 
+    /**
+     * Adds category to given products.
+     *
+     * @param category       category entity
+     * @param productIdsToAdd product IDs to attach
+     */
     private void attachCategoryToProducts(Category category, Set<UUID> productIdsToAdd) {
         if (productIdsToAdd == null || productIdsToAdd.isEmpty()) {
             return;

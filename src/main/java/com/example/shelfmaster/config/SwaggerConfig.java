@@ -6,15 +6,15 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 /**
- * Konfigurace Swagger/OpenAPI dokumentace pro REST API.
+ * Swagger/OpenAPI configuration for REST API docs.
  */
 @Configuration
 public class SwaggerConfig {
+
     /**
-     * Vytváří bean {@link OpenAPI} s vlastními metadaty.
-     * Používá se k vygenerování API dokumentace.
+     * Builds custom OpenAPI configuration.
      *
-     * @return nakonfigurovaný {@link OpenAPI} objekt
+     * @return configured OpenAPI instance
      */
     @Bean
     public OpenAPI customOpenAPI() {
@@ -25,4 +25,3 @@ public class SwaggerConfig {
                         .description("API documentation for the library application."));
     }
 }
-

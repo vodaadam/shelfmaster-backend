@@ -1,6 +1,5 @@
 package com.example.shelfmaster.models;
 
-
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -9,6 +8,9 @@ import lombok.Setter;
 
 import java.util.UUID;
 
+/**
+ * Entity representing a stock record in warehouse.
+ */
 @Entity
 @Setter
 @Getter

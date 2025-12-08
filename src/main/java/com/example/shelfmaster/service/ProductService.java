@@ -17,6 +17,9 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Service for CRUD operations on products.
+ */
 @Service
 @Slf4j
 @RequiredArgsConstructor
@@ -27,6 +30,14 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     private final CategoryRepository categoryRepository;
     private final ProductMapper productMapper;
 
+    /**
+     * Creates a new product.
+     *
+     * @param productDto input product data
+     * @return created product DTO
+     * @throws IllegalArgumentException if data invalid or name exists
+     * @throws EntityNotFoundException  if categories or stocks not found
+     */
     @Override
     @Transactional
     public ProductDto create(ProductDto productDto) {
@@ -45,6 +56,12 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         return productMapper.convertToDto(productRepository.save(product));
     }
 
+    /**
+     * Validates basic product fields.
+     *
+     * @param productDto product data to validate
+     * @throws IllegalArgumentException if name/description invalid
+     */
     private void validateProductDto(ProductDto productDto) {
         if (productDto.getName().isBlank()) {
             throw new IllegalArgumentException(
@@ -66,6 +83,13 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
     }
 
+    /**
+     * Validates category IDs for product.
+     *
+     * @param productDto product DTO with category IDs
+     * @throws IllegalArgumentException if empty or duplicated IDs
+     * @throws EntityNotFoundException  if categories not found
+     */
     private void validateCategoryIds(ProductDto productDto) {
         List<UUID> categoryIds = productDto.getCategoryIds();
         if (categoryIds == null || categoryIds.isEmpty()) {
@@ -83,7 +107,13 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
     }
 
-
+    /**
+     * Validates stock IDs for product.
+     *
+     * @param productDto product DTO with stock IDs
+     * @throws IllegalArgumentException if duplicated or already used stocks
+     * @throws EntityNotFoundException  if some stocks do not exist
+     */
     private void validateStockIds(ProductDto productDto) {
         List<UUID> stockIds = productDto.getStockIds();
 
@@ -106,6 +136,13 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         }
     }
 
+    /**
+     * Finds product by ID.
+     *
+     * @param id product ID
+     * @return found product DTO
+     * @throws EntityNotFoundException if product not found
+     */
     @Override
     public ProductDto getById(UUID id) {
         Product product = productRepository.findById(id).orElseThrow(() -> new
@@ -115,12 +152,26 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         return productMapper.convertToDto(product);
     }
 
+    /**
+     * Returns all products sorted by name.
+     *
+     * @return list of product DTOs
+     */
     @Override
     public List<ProductDto> getAll() {
         List<Product> products = productRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
         return productMapper.convertManyToDto(products);
     }
 
+    /**
+     * Updates product by ID.
+     *
+     * @param id         product ID
+     * @param productDto new product data
+     * @return updated product DTO
+     * @throws IllegalArgumentException if data invalid or name exists
+     * @throws EntityNotFoundException  if product/categories/stocks not found
+     */
     @Override
     @Transactional
     public ProductDto updateById(UUID id, ProductDto productDto) {
@@ -143,6 +194,12 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         return productMapper.convertToDto(productRepository.save(product));
     }
 
+    /**
+     * Deletes product by ID.
+     *
+     * @param id product ID
+     * @throws EntityNotFoundException if product not found
+     */
     @Override
     @Transactional
     public void deleteById(UUID id) {
@@ -154,6 +211,13 @@ public class ProductService implements CrudService<ProductDto, UUID> {
         productRepository.delete(product);
     }
 
+    /**
+     * Finds products by category ID.
+     *
+     * @param categoryId category ID
+     * @return list of product DTOs in category
+     * @throws EntityNotFoundException if category not found
+     */
     public List<ProductDto> findByCategoryId(UUID categoryId) {
         log.info("Finding products for category ID '{}'", categoryId);
         if (!categoryRepository.existsById(categoryId)) {

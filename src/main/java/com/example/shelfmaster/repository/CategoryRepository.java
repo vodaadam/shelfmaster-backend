@@ -9,16 +9,34 @@ import org.springframework.stereotype.Repository;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * JPA repository for {@link Category} entities.
+ */
 @Repository
 public interface CategoryRepository extends JpaRepository<Category, UUID> {
+
+    /**
+     * Checks if a category with given name exists.
+     *
+     * @param name category name
+     * @return true if a category with this name exists
+     */
     boolean existsByName(String name);
 
+    /**
+     * Checks if a category contains a specific product.
+     *
+     * @param categoryId category UUID
+     * @param productId  product UUID
+     * @return true if category contains this product
+     */
     boolean existsByIdAndProducts_Id(UUID categoryId, UUID productId);
 
     /**
-     * Najde kategorie, pro které je součet množství (quantity)
-     * všech stocků všech produktů v kategorii větší než daná hodnota.
+     * Finds categories whose total stock over all products exceeds a value.
      *
+     * @param minTotalStock minimal total quantity
+     * @return list of matching categories
      */
     @Query("""
             SELECT c

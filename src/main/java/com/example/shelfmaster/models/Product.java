@@ -8,6 +8,9 @@ import lombok.Setter;
 
 import java.util.*;
 
+/**
+ * Entity representing a product with categories and stocks.
+ */
 @Setter
 @Getter
 @AllArgsConstructor

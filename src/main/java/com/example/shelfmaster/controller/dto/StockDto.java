@@ -10,6 +10,9 @@ import lombok.Setter;
 
 import java.util.UUID;
 
+/**
+ * DTO for stock transfer over REST.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

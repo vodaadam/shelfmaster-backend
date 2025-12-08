@@ -10,6 +10,9 @@ import lombok.Setter;
 
 import java.util.*;
 
+/**
+ * DTO for product transfer over REST.
+ */
 @Getter
 @Setter
 @NoArgsConstructor

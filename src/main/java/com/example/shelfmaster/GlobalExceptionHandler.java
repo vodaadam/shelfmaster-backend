@@ -14,9 +14,19 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Global REST exception handler for common errors.
+ */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    /**
+     * Builds common error response body.
+     *
+     * @param status  HTTP status
+     * @param message error message
+     * @return map used as response body
+     */
     private Map<String, Object> baseBody(HttpStatus status, String message) {
         Map<String, Object> body = new HashMap<>();
         body.put("timestamp", LocalDateTime.now());
@@ -26,18 +36,36 @@ public class GlobalExceptionHandler {
         return body;
     }
 
+    /**
+     * Handles invalid arguments (business validation).
+     *
+     * @param e thrown IllegalArgumentException
+     * @return response with 400 status
+     */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, Object>> handleIllegalArgument(IllegalArgumentException e) {
         Map<String, Object> body = baseBody(HttpStatus.BAD_REQUEST, e.getMessage());
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
 
+    /**
+     * Handles not found JPA entities.
+     *
+     * @param e thrown EntityNotFoundException
+     * @return response with 404 status
+     */
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<Map<String, Object>> handleEntityNotFound(EntityNotFoundException e) {
         Map<String, Object> body = baseBody(HttpStatus.NOT_FOUND, e.getMessage());
         return new ResponseEntity<>(body, HttpStatus.NOT_FOUND);
     }
 
+    /**
+     * Handles bean validation failures.
+     *
+     * @param e thrown MethodArgumentNotValidException
+     * @return response with 400 and field errors
+     */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleMethodArgumentNotValid(MethodArgumentNotValidException e) {
         Map<String, Object> body = baseBody(HttpStatus.BAD_REQUEST, "Validation failed");
@@ -52,6 +80,12 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(body, HttpStatus.BAD_REQUEST);
     }
 
+    /**
+     * Handles database constraint violations.
+     *
+     * @param e thrown DataIntegrityViolationException
+     * @return response with 409 status and detail
+     */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<Map<String, Object>> handleDataIntegrityViolation(DataIntegrityViolationException e) {
         Map<String, Object> body = baseBody(

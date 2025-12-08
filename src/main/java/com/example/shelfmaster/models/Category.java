@@ -6,6 +6,9 @@ import lombok.*;
 
 import java.util.*;
 
+/**
+ * Entity representing a product category.
+ */
 @Setter
 @Getter
 @AllArgsConstructor
