@@ -30,11 +30,6 @@ public class ProductService implements CrudService<ProductDto, UUID> {
     @Override
     @Transactional
     public ProductDto create(ProductDto productDto) {
-        if (productDto == null) {
-            throw new IllegalArgumentException(
-                    "ProductDto cannot be null."
-            );
-        }
         log.info("Creating product with name '{}'", productDto.getName());
 
         validateProductDto(productDto);

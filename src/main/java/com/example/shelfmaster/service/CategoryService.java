@@ -29,11 +29,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
     @Override
     @Transactional
     public CategoryDto create(CategoryDto categoryDto) {
-        if (categoryDto == null) {
-            throw new IllegalArgumentException(
-                    "CategoryDto cannot be null."
-            );
-        }
         log.info("Creating category with name '{}'", categoryDto.getName());
 
         validateCategoryDto(categoryDto);
@@ -97,11 +92,6 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
     @Transactional
     public CategoryDto updateById(UUID id, CategoryDto categoryDto) {
         log.info("Updating category with ID '{}'", id);
-        if (categoryDto == null) {
-            throw new IllegalArgumentException(
-                    "CategoryDto cannot be null."
-            );
-        }
 
         validateCategoryDto(categoryDto);
         validateProductIds(categoryDto.getProductIds());

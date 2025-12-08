@@ -26,6 +26,11 @@ public class StockService implements CrudService<StockDto, UUID> {
     @Transactional
     public StockDto create(StockDto stockDto) {
         log.info("Creating stock that is in warehouse sector '{}'", stockDto.getWarehouseSector());
+        if(stockDto.getQuantity() <= 0) {
+            throw new IllegalArgumentException(
+                    "Quantity must be greater than 0"
+            );
+        }
         Stock stock = stockMapper.convertToEntity(stockDto);
         return stockMapper.convertToDto(stockRepository.save(stock));
     }
