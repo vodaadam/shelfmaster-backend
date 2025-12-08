@@ -4,21 +4,21 @@ stages:
 
 compile:
   stage: compile
-  image: maven:3.9.9-eclipse-temurin-17
+  image: maven:3.9.9-eclipse-temurin-21
   script:
     - echo "Kompiluji aplikaci"
     - mvn -B -DskipTests compile
 
 unit-tests:
   stage: test
-  image: maven:3.9.9-eclipse-temurin-17
+  image: maven:3.9.9-eclipse-temurin-21
   script:
     - echo "Test 1"
     - mvn -B test -Dtest="*UnitTest"
 
 integration-and-parameterized-tests:
   stage: test
-  image: maven:3.9.9-eclipse-temurin-17
+  image: maven:3.9.9-eclipse-temurin-21
   script:
     - echo "Test 2"
     - mvn -B test -Dtest="*IntegrationTest"
