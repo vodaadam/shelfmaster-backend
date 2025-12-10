@@ -28,7 +28,6 @@ class StockServiceAcceptanceTest {
 
     @Test
     void createStock_withValidData_persistsAndReturnsCreatedStock() {
-        // given
         StockDto input = new StockDto();
         input.setWarehouseSector("C4-01");
         input.setQuantity(10);
