@@ -145,6 +145,7 @@ public class ProductService implements CrudService<ProductDto, UUID> {
      */
     @Override
     public ProductDto getById(UUID id) {
+        log.info("Getting product with id '{}'", id);
         Product product = productRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Product with id " + id + " not found"
@@ -159,6 +160,7 @@ public class ProductService implements CrudService<ProductDto, UUID> {
      */
     @Override
     public List<ProductDto> getAll() {
+        log.info("Getting all stocks");
         List<Product> products = productRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
         return productMapper.convertManyToDto(products);
     }

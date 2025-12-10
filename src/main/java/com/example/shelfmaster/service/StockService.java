@@ -54,6 +54,7 @@ public class StockService implements CrudService<StockDto, UUID> {
      */
     @Override
     public StockDto getById(UUID id) {
+        log.info("Getting stock with id '{}'", id);
         Stock stock = stockRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Stock with id " + id + " not found"
@@ -68,6 +69,7 @@ public class StockService implements CrudService<StockDto, UUID> {
      */
     @Override
     public List<StockDto> getAll() {
+        log.info("Getting all stocks");
         List<Stock> stocks = stockRepository.findAll(Sort.by(Sort.Direction.ASC, "warehouseSector"));
         return stockMapper.convertManyToDto(stocks);
     }

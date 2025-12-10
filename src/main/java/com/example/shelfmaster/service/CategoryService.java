@@ -107,6 +107,7 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
      */
     @Override
     public CategoryDto getById(UUID id) {
+        log.info("Getting category with id '{}'", id);
         Category category = categoryRepository.findById(id).orElseThrow(() -> new
                 EntityNotFoundException(
                 "Category with id " + id + " not found"
@@ -121,6 +122,7 @@ public class CategoryService implements CrudService<CategoryDto, UUID> {
      */
     @Override
     public List<CategoryDto> getAll() {
+        log.info("Getting all stocks");
         List<Category> categories = categoryRepository.findAll(Sort.by(Sort.Direction.ASC, "name"));
         return categoryMapper.convertManyToDto(categories);
     }
