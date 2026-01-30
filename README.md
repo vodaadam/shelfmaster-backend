@@ -14,7 +14,7 @@ Projekt je navržen jako **třívrstvá aplikace** s odděleným backendem (REST
 * **Databáze:** PostgreSQL
 * **ORM:** Hibernate / Spring Data JPA
 * **Dokumentace:** OpenAPI (Swagger UI)
-* **Utility:** Flyway (migrace), Lombok, ModelMapper
+* **Utility:** Lombok, ModelMapper
 
 ### Frontend (Klient)
 * **Framework:** Vue.js 3 (Composition API)
